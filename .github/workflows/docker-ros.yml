@@ -19,7 +19,7 @@ jobs:
         with:
           platform: amd64
           target: dev,run
-          base-image: rwthika/ros2:jazzy
+          base-image: rwthika/ros2:jazzy-ros-base-v26.11b
           rmw-implementation: rmw_zenoh_cpp
           command: ros2 launch lanelet2_map_server lanelet2_map_server_launch.py
           enable-industrial-ci: true
