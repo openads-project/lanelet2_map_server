@@ -11,19 +11,43 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: docker-ros-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   docker-ros:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [dev, run]
+        platform: [amd64, arm64]
+        include:
+          - platform: amd64
+            runner: ubuntu-latest
+          - platform: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: ika-rwth-aachen/docker-ros@main
         with:
-          platform: amd64
-          target: dev,run
+          platform: ${{ matrix.platform }}
+          target: ${{ matrix.target }}
+          enable-singlearch-push: true
           base-image: rwthika/ros2:jazzy-ros-base-v26.11b
           rmw-implementation: rmw_zenoh_cpp
           command: ros2 launch lanelet2_map_server lanelet2_map_server_launch.py
-          enable-industrial-ci: true
+          enable-industrial-ci: ${{ matrix.target == 'dev' }}
           label-maintainer: Institute for Automotive Engineering (ika), RWTH Aachen University <opensource@ika.rwth-aachen.de>
           label-authors: Institute for Automotive Engineering (ika), RWTH Aachen University <opensource@ika.rwth-aachen.de>
         env:
           TARGET_CMAKE_ARGS: -DCMAKE_EXPORT_COMPILE_COMMANDS=1
+
+  docker-ros-multiarch:
+    needs: docker-ros
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ika-rwth-aachen/docker-ros@main
+        with:
+          target: dev,run
+          platform: amd64,arm64
+          enable-multiarch-merge-only: true
